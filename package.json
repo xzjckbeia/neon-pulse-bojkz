@@ -1,0 +1,15 @@
+{
+  "name": "neon-pulse-bojkz",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NEON PULSE by BOJKZ - a fast single-player H5 arcade game",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 3000",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 3000"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}
