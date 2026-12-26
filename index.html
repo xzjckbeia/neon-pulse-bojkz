@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>NEON PULSE by BOJKZ</title>
+<meta name="description" content="NEON PULSE by BOJKZ - dodge, dash, collect stars and chase the combo in a fast single-player arcade game.">
+<meta name="theme-color" content="#070812">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#070812;color:#fff;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:14px 16px;pointer-events:none;text-shadow:0 2px 14px #000}
+.brand{font-weight:900;letter-spacing:.14em;font-size:13px}.brand span{color:#22e6ff}.brand small{display:block;letter-spacing:.28em;color:#aab;font-weight:700;margin-top:3px}
+.stats{display:flex;gap:10px;text-align:center}.stat{background:rgba(10,12,35,.55);border:1px solid rgba(120,240,255,.25);border-radius:14px;padding:7px 12px;min-width:76px;backdrop-filter:blur(6px)}
+.stat b{display:block;font-size:22px;line-height:1}.stat i{font-style:normal;font-size:10px;letter-spacing:.18em;color:#9fdfff}
+#combo{color:#ffe45e}.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 50% 38%,rgba(34,230,255,.16),transparent 42%),rgba(4,5,18,.45)}
+.card{max-width:560px;width:100%;text-align:center;padding:34px 28px;border:1px solid rgba(120,240,255,.35);border-radius:26px;background:rgba(9,11,32,.78);box-shadow:0 0 60px rgba(34,230,255,.22);backdrop-filter:blur(10px)}
+h1{margin:0;font-size:clamp(42px,9vw,76px);line-height:.95;letter-spacing:.04em}h1 em{font-style:normal;color:#22e6ff;text-shadow:0 0 24px #22e6ff}
+.by{letter-spacing:.42em;color:#ffe45e;font-weight:900;margin:12px 0 6px}.tag{color:#d7e6ff;line-height:1.55;margin:10px auto 20px;max-width:440px}
+button{font:inherit;font-weight:900;letter-spacing:.08em;border:0;border-radius:999px;padding:15px 34px;color:#071018;background:linear-gradient(90deg,#22e6ff,#7CFF6B);box-shadow:0 0 28px rgba(34,230,255,.55);cursor:pointer}button:hover{transform:translateY(-1px) scale(1.02)}button:active{transform:scale(.98)}
+.keys{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:20px;color:#b9c8e8;font-size:13px}.keys span{border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 10px;background:rgba(255,255,255,.05)}
+.hidden{display:none!important}.big{font-size:54px;font-weight:900;margin:6px}.newbest{color:#ffe45e;font-weight:900;letter-spacing:.15em}
+.corner{position:fixed;right:14px;bottom:14px;display:flex;gap:10px;z-index:5}.corner button{padding:11px 15px;background:rgba(12,16,45,.75);color:#dff6ff;border:1px solid rgba(120,240,255,.35);box-shadow:none}
+#dashBtn{position:fixed;left:16px;bottom:18px;z-index:5;width:82px;height:82px;border-radius:50%;padding:0;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.25),#ff2d95);color:#fff;box-shadow:0 0 30px rgba(255,45,149,.6)}
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);font-weight:900;letter-spacing:.12em;color:#ffe45e;text-shadow:0 0 18px #ff9f1a;pointer-events:none;opacity:0;transition:opacity .2s;z-index:6}
+@media(max-width:640px){.stat{min-width:60px;padding:6px 8px}.stat b{font-size:18px}.brand{display:none}.card{padding:26px 18px}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="NEON PULSE game canvas"></canvas>
+<div class="hud"><div class="brand">NEON <span>PULSE</span><small>BY BOJKZ</small></div><div class="stats">
+<div class="stat"><b id="score">0</b><i>SCORE</i></div><div class="stat"><b id="combo">x1</b><i>COMBO</i></div><div class="stat"><b id="best">0</b><i>BEST</i></div></div></div>
+<div id="toast"></div>
+<section id="menu" class="panel"><div class="card"><h1>NEON <em>PULSE</em></h1><div class="by">BY BOJKZ</div>
+<p class="tag">One orb. Endless shards. Grab the stars, skim danger for near-miss bonuses, and dash through the storm. How long can you pulse?</p>
+<button id="playBtn">PLAY</button>
+<div class="keys"><span>Move mouse</span><span>WASD / Arrows</span><span>Drag on touch</span><span>Click / Space = Dash</span><span>P = Pause</span><span>M = Mute</span></div></div></section>
+<section id="over" class="panel hidden"><div class="card"><div class="by">GAME OVER</div><div class="big" id="final">0</div><div id="newBest" class="newbest hidden">NEW BEST!</div>
+<p class="tag" id="summary"></p><button id="againBtn">PLAY AGAIN</button><div class="keys"><span>Press Enter to retry</span><span>Tip: near misses raise your combo</span></div></div></section>
+<section id="pause" class="panel hidden"><div class="card"><h1>PAUSED</h1><p class="tag">Take a breath. The storm waits.</p><button id="resumeBtn">RESUME</button></div></section>
+<button id="dashBtn" aria-label="Dash">DASH</button>
+<div class="corner"><button id="muteBtn" aria-label="Toggle sound">SOUND</button><button id="pauseBtn" aria-label="Pause">II</button></div>
+<script>
+'use strict';
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0,DPR=1,state='menu',last=0,time=0,shake=0,muted=false,audio=null;
+let score=0,best=+(localStorage.getItem('neonPulseBest')||0),combo=1,comboTimer=0,starsGot=0,near=0,spawnT=0,starT=0,shieldT=0;
+const keys={},player={x:0,y:0,vx:0,vy:0,r:15,tx:null,ty:null,dash:0,cool:0,shield:false,trail:[]};
+let shards=[],stars=[],parts=[],floats=[],bg=[];
+$('best').textContent=best;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);bg=Array.from({length:110},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()*1.8+.4,v:Math.random()*18+6}));if(!player.x){player.x=W/2;player.y=H/2}}
+addEventListener('resize',resize);resize();
+function beep(f,d,type,g){d=d||.08;type=type||'sine';g=g||.05;if(muted)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),v=audio.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,audio.currentTime);v.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;setTimeout(()=>e.style.opacity=0,900)}
+function burst(x,y,c,n){n=n||18;for(let i=0;i<n;i++){const a=Math.random()*6.283,s=Math.random()*260+40;parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,c:c,r:Math.random()*3+1})}}
+function floatText(x,y,t,c){floats.push({x:x,y:y,t:t,c:c||'#ffe45e',l:1})}
+function reset(){score=0;combo=1;comboTimer=0;starsGot=0;near=0;time=0;spawnT=.4;starT=.2;shieldT=9;shards=[];stars=[];parts=[];floats=[];player.x=W/2;player.y=H/2;player.vx=player.vy=0;player.tx=player.ty=null;player.dash=player.cool=0;player.shield=false;player.trail=[];updateHUD()}
+function start(){reset();state='play';$('menu').classList.add('hidden');$('over').classList.add('hidden');$('pause').classList.add('hidden');beep(523,.09,'triangle',.06);setTimeout(()=>beep(784,.1,'triangle',.06),80)}
+function gameOver(){state='over';shake=18;burst(player.x,player.y,'#22e6ff',46);burst(player.x,player.y,'#ff2d95',30);beep(160,.35,'sawtooth',.07);const nb=score>best;if(nb){best=score;localStorage.setItem('neonPulseBest',best)}$('final').textContent=score;$('newBest').classList.toggle('hidden',!nb);$('summary').textContent='You survived '+time.toFixed(1)+'s, collected '+starsGot+' stars and made '+near+' near misses. Best: '+best+'. One more run?';setTimeout(()=>$('over').classList.remove('hidden'),450);updateHUD()}
+function togglePause(force){if(state==='play'||(force===true&&state==='pause')){state='pause';$('pause').classList.remove('hidden')}else if(state==='pause'){state='play';$('pause').classList.add('hidden')}}
+function updateHUD(){$('score').textContent=score;$('combo').textContent='x'+combo;$('best').textContent=Math.max(best,score)}
+function dash(){if(state!=='play'||player.cool>0)return;let dx=player.vx,dy=player.vy;const m=Math.hypot(dx,dy);if(m<10){dx=1;dy=0}else{dx/=m;dy/=m}player.vx+=dx*720;player.vy+=dy*720;player.dash=.22;player.cool=1.15;beep(920,.12,'sawtooth',.035);burst(player.x,player.y,'#ff2d95',10)}
+function spawnShard(){const side=Math.floor(Math.random()*4);let x,y;if(side===0){x=Math.random()*W;y=-30}else if(side===1){x=W+30;y=Math.random()*H}else if(side===2){x=Math.random()*W;y=H+30}else{x=-30;y=Math.random()*H}const tx=player.x+player.vx*.55+(Math.random()-.5)*130,ty=player.y+player.vy*.55+(Math.random()-.5)*130,a=Math.atan2(ty-y,tx-x),sp=150+Math.random()*90+Math.min(190,time*4.2);shards.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:11+Math.random()*9,rot:Math.random()*6.28,vr:(Math.random()-.5)*5,passed:false})}
+function spawnStar(shield){stars.push({x:50+Math.random()*(W-100),y:90+Math.random()*(H-170),r:shield?15:12,t:0,shield:!!shield})}
+function update(dt){if(state==='play')time+=dt;bg.forEach(s=>{s.y+=s.v*dt;if(s.y>H){s.y=-2;s.x=Math.random()*W}});parts=parts.filter(p=>(p.l-=dt*1.4)>0);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96});floats=floats.filter(f=>(f.l-=dt*.9)>0);floats.forEach(f=>f.y-=42*dt);if(state!=='play')return;
+ score+=Math.floor(dt*10*combo);if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0)combo=1}player.cool=Math.max(0,player.cool-dt);player.dash=Math.max(0,player.dash-dt);
+ let ax=0,ay=0;if(keys.ArrowLeft||keys.KeyA)ax-=1;if(keys.ArrowRight||keys.KeyD)ax+=1;if(keys.ArrowUp||keys.KeyW)ay-=1;if(keys.ArrowDown||keys.KeyS)ay+=1;
+ if(ax||ay){const m=Math.hypot(ax,ay);player.vx+=ax/m*2400*dt;player.vy+=ay/m*2400*dt;player.tx=player.ty=null}else if(player.tx!==null){player.vx+=(player.tx-player.x)*14*dt;player.vy+=(player.ty-player.y)*14*dt}
+ const damp=Math.pow(player.dash>0?.12:.0018,dt);player.vx*=damp;player.vy*=damp;player.x=Math.max(player.r,Math.min(W-player.r,player.x+player.vx*dt));player.y=Math.max(player.r,Math.min(H-player.r,player.y+player.vy*dt));
+ player.trail.unshift({x:player.x,y:player.y});if(player.trail.length>22)player.trail.pop();
+ spawnT-=dt;const interval=Math.max(.34,1.05-time*.011);if(spawnT<=0){spawnShard();if(time>28&&Math.random()<.45)spawnShard();spawnT=interval*(0.75+Math.random()*.5)}
+ starT-=dt;if(starT<=0){if(stars.filter(s=>!s.shield).length<3)spawnStar(false);starT=1.6}shieldT-=dt;if(shieldT<=0){if(!player.shield)spawnStar(true);shieldT=16}
+ shards=shards.filter(s=>s.x>-70&&s.x<W+70&&s.y>-70&&s.y<H+70);
+ for(const s of shards){s.x+=s.vx*dt;s.y+=s.vy*dt;s.rot+=s.vr*dt;const d=Math.hypot(s.x-player.x,s.y-player.y);
+  if(!s.passed&&d<player.r+s.r+26&&d>player.r+s.r){s.passed=true;near++;combo=Math.min(9,combo+1);comboTimer=4;const pts=15*combo;score+=pts;floatText(player.x,player.y-34,'NEAR MISS +'+pts,'#7CFF6B');beep(660+combo*60,.07,'triangle',.04)}
+  if(d<player.r+s.r-3){if(player.dash>0){const sx=s.x,sy=s.y;s.x=-999;score+=25*combo;burst(sx,sy,'#ff2d95',20);floatText(player.x,player.y-38,'DASH SMASH +'+25*combo,'#ff7ac2');beep(300,.12,'square',.05)}else if(player.shield){player.shield=false;s.x=-999;shake=10;burst(player.x,player.y,'#7CFF6B',34);toast('SHIELD SAVED YOU!');beep(440,.2,'triangle',.07)}else{gameOver();return}}}
+ stars=stars.filter(s=>{s.t+=dt;if(Math.hypot(s.x-player.x,s.y-player.y)<player.r+s.r+8){if(s.shield){player.shield=true;toast('SHIELD ON');beep(880,.18,'triangle',.06)}else{starsGot++;combo=Math.min(9,combo+1);comboTimer=4;const pts=50*combo;score+=pts;floatText(s.x,s.y-20,'+'+pts);burst(s.x,s.y,'#ffe45e',22);beep(1046,.1,'sine',.06)}return false}return s.t<9});updateHUD()}
+function drawStar(x,y,r,rot,c){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.beginPath();for(let i=0;i<10;i++){const rr=i%2?r*.45:r,a=i*Math.PI/5-Math.PI/2;if(i)ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);else ctx.moveTo(Math.cos(a)*rr,Math.sin(a)*rr)}ctx.closePath();ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=18;ctx.fill();ctx.restore()}
+function draw(){ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.88;if(shake<.4)shake=0}
+ const g=ctx.createRadialGradient(W/2,H/2,50,W/2,H/2,Math.max(W,H));g.addColorStop(0,'#12163d');g.addColorStop(.55,'#090b24');g.addColorStop(1,'#04040f');ctx.fillStyle=g;ctx.fillRect(-30,-30,W+60,H+60);
+ ctx.strokeStyle='rgba(80,180,255,.07)';ctx.lineWidth=1;const gs=54,off=(time*22)%gs;for(let x=-gs+off;x<W;x+=gs){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=-gs+off;y<H;y+=gs){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ bg.forEach(s=>{ctx.fillStyle='rgba(190,240,255,.75)';ctx.fillRect(s.x,s.y,s.s,s.s)});
+ stars.forEach(s=>{const p=1+Math.sin(s.t*6)*.14;if(s.shield){ctx.beginPath();ctx.arc(s.x,s.y,s.r*p,0,6.283);ctx.strokeStyle='#7CFF6B';ctx.lineWidth=4;ctx.shadowColor='#7CFF6B';ctx.shadowBlur=20;ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='#eaffea';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('S',s.x,s.y+5)}else drawStar(s.x,s.y,s.r*p,s.t*2,'#ffe45e')});
+ shards.forEach(s=>{ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.rot);ctx.beginPath();ctx.moveTo(s.r*1.5,0);ctx.lineTo(-s.r,s.r*.75);ctx.lineTo(-s.r*.45,0);ctx.lineTo(-s.r,-s.r*.75);ctx.closePath();ctx.fillStyle='#ff3355';ctx.shadowColor='#ff2d55';ctx.shadowBlur=18;ctx.fill();ctx.fillStyle='#ffd7de';ctx.beginPath();ctx.arc(0,0,3,0,6.283);ctx.fill();ctx.restore()});
+ player.trail.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,player.r*(1-i/26),0,6.283);ctx.fillStyle='rgba(34,230,255,'+(0.16*(1-i/22))+')';ctx.fill()});
+ if(state!=='over'){const pulse=1+Math.sin(performance.now()/130)*.07;ctx.beginPath();ctx.arc(player.x,player.y,player.r*pulse,0,6.283);const pg=ctx.createRadialGradient(player.x-5,player.y-6,2,player.x,player.y,player.r*1.4);pg.addColorStop(0,'#ffffff');pg.addColorStop(.35,'#8ff7ff');pg.addColorStop(1,'#087ea8');ctx.fillStyle=pg;ctx.shadowColor='#22e6ff';ctx.shadowBlur=30;ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#06202e';ctx.beginPath();ctx.arc(player.x-5,player.y-2,2.4,0,6.283);ctx.arc(player.x+5,player.y-2,2.4,0,6.283);ctx.fill();
+  if(player.shield){ctx.beginPath();ctx.arc(player.x,player.y,player.r+9+Math.sin(performance.now()/160)*2,0,6.283);ctx.strokeStyle='rgba(124,255,107,.9)';ctx.lineWidth=3;ctx.shadowColor='#7CFF6B';ctx.shadowBlur=16;ctx.stroke();ctx.shadowBlur=0}}
+ parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.l);ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fillStyle=p.c;ctx.shadowColor=p.c;ctx.shadowBlur=12;ctx.fill()});ctx.globalAlpha=1;ctx.shadowBlur=0;
+ floats.forEach(f=>{ctx.globalAlpha=Math.max(0,f.l);ctx.fillStyle=f.c;ctx.font='900 16px system-ui';ctx.textAlign='center';ctx.fillText(f.t,f.x,f.y)});ctx.globalAlpha=1;ctx.restore()}
+function loop(ts){const dt=Math.min(.033,(ts-last)/1000||0);last=ts;if(state!=='pause')update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function point(e){const t=e.touches?e.touches[0]:e;player.tx=t.clientX;player.ty=t.clientY}
+cv.addEventListener('pointermove',point);cv.addEventListener('pointerdown',e=>{point(e);if(state==='play'&&e.pointerType==='mouse')dash()});
+cv.addEventListener('touchmove',e=>{e.preventDefault();point(e)},{passive:false});
+addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code)>=0)e.preventDefault();if(e.code==='Space')dash();if(e.code==='Enter'&&(state==='menu'||state==='over'))start();if(e.code==='KeyP'||e.code==='Escape')togglePause();if(e.code==='KeyM')toggleMute()});
+addEventListener('keyup',e=>keys[e.code]=false);
+function toggleMute(){muted=!muted;$('muteBtn').textContent=muted?'MUTED':'SOUND'}
+$('playBtn').onclick=start;$('againBtn').onclick=start;$('resumeBtn').onclick=()=>togglePause();$('pauseBtn').onclick=()=>togglePause();$('muteBtn').onclick=toggleMute;
+$('dashBtn').addEventListener('pointerdown',e=>{e.preventDefault();dash()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')togglePause(true)});
+</script>
+</body>
+</html>
